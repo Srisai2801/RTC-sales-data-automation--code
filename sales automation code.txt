@@ -1,0 +1,43 @@
+function syncRTCData() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  
+  const salesSheet = ss.getSheetByName("Sales Data");
+  const trackerSheet = ss.getSheetByName("RTC Dump Tracker");
+
+  if (!salesSheet || !trackerSheet) {
+    throw new Error("Sheet not found");
+  }
+
+  const data = salesSheet.getDataRange().getValues();
+  if (data.length < 2) return;
+
+  const headers = data[0];
+
+  const catCol = headers.indexOf("Category");
+  const dateCol = headers.indexOf("Date");
+  const qtyCol = headers.indexOf("Qty Supplied");
+  const salesCol = headers.indexOf("Sales Qty");
+  const dumpCol = headers.indexOf("Dump");
+
+  if ([catCol, dateCol, qtyCol, salesCol, dumpCol].includes(-1)) {
+    throw new Error("Missing required columns");
+  }
+
+  const rtcData = data.slice(1)
+    .filter(row => String(row[catCol]).trim().toUpperCase() === "RTC")
+    .map(row => [
+      row[dateCol],
+      row[qtyCol],
+      row[salesCol],
+      row[dumpCol]
+    ]);
+
+  trackerSheet.clearContents();
+  trackerSheet.getRange(1, 1, 1, 4).setValues([
+    ["Date", "Qty Supplied", "Sales Qty", "Dump"]
+  ]);
+
+  if (rtcData.length > 0) {
+    trackerSheet.getRange(2, 1, rtcData.length, 4).setValues(rtcData);
+  }
+}
